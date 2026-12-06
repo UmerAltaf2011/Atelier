@@ -116,3 +116,22 @@ src/
 
 ## v8 changes
 - Fire effects removed (embers, flame bars, burning text, heat shimmer, flickering buttons). The soft peach palette, rounded fonts and all scroll animations stay.
+
+## v9 changes (Webild style: Watch Maison + Web Agency)
+- Dark luxury theme in `src/webild.css` (loaded last): glass surfaces, gold accent, pill nav. Every page inherits it through the shared variables.
+- Home hero is a fixed full-screen 3D scene (`src/components/MaisonScene.jsx`, three.js): a polished knot with orbiting rings. Scroll drives its rotation, position and colour; the pointer adds parallax. It pauses off-screen and shows a still frame with reduced motion.
+- Agency-style sections on Home: service grid and a lane case rail, plus the existing pinned lanes, 3D mannequin studio, stylist demo and brand marquees.
+- Run: `npm install && npm run dev`.
+
+## v11 changes (Home is a film)
+- Home plays like a video: one pinned stage, one scroll timeline, six chapters (Intro, Pakistan, The world, Your lane, Stylist, Step out). Scroll plays it, the bottom scrubber seeks it, the play button auto-plays it (any scroll or key stops it).
+- Liquid shader background (`src/components/Fluid.jsx`): domain-warped noise, bends around the pointer, changes colour per chapter. Film grain, vignette, intro counter, ring cursor, Lenis smooth scroll.
+- Photos in chapters 1 and 2 come from `/api/editorial` (set PEXELS_API_KEY for editorial photos, otherwise live catalogue images).
+- The floating 3D objects, 3D lane ring and tilt cards were removed. Other pages keep the light cobalt theme from `src/atelier3d.css`.
+- Files: `src/pages/Home.jsx`, `src/film.css`, `src/components/Fluid.jsx`, `src/components/Cursor.jsx`, `src/lib/filmState.js`.
+- Run: `npm install && npm run dev` (PowerShell: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` once, or use `npm.cmd`).
+
+## v12 nav
+- Minimal bar (`src/components/Nav.jsx`, `src/nav.css`): wordmark, live city/weather/currency line, Stylist, Menu. It shrinks to an "A." monogram after a little scroll and slides away going down, returning when you scroll up (Menu always stays). Blend-difference keeps it readable on the dark film and on light pages.
+- Full-screen menu: numbered giant links, live location/weather/FX, stylist, account, currency, change location. Esc closes it.
+- Fixes the old bug where the film layer covered the nav and swallowed clicks.

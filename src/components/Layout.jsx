@@ -3,12 +3,13 @@ import { useEffect } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { useApp } from '../store.jsx';
-import { timeAgo } from '../lib/format.js';
 import Nav from './Nav.jsx';
 import ChatDrawer from './ChatDrawer.jsx';
 import ProductModal from './ProductModal.jsx';
 import CurrencyDialog from './CurrencyDialog.jsx';
-import { CursorBlob, Preloader, StreetBackdrop } from './fx.jsx';
+import Fluid from './Fluid.jsx';
+import Cursor from './Cursor.jsx';
+import Lenis from 'lenis';
 
 function ScrollBar() {
   const { scrollYProgress } = useScroll();
@@ -17,23 +18,19 @@ function ScrollBar() {
 }
 
 function Footer() {
-  const { rates, saveStatus, online, user } = useApp();
+  const { saveStatus, online, user } = useApp();
   return (
     <footer className="footer">
       <div className="footer-top">
-        <div>
-          <div className="logo big">ATELIER<span>.</span></div>
-          <p className="footer-tag">Streetwear that knows your block, your weather and your currency.</p>
-        </div>
+        <div className="logo big">ATELIER<span>.</span></div>
         <div className="footer-cols">
-          <div><h4>Explore</h4><Link to="/shop">Discover</Link><Link to="/brands">Brands</Link><Link to="/quiz">Style quiz</Link></div>
-          <div><h4>Yours</h4><Link to="/wardrobe">Wardrobe</Link><Link to="/account">Account</Link><Link to="/about">How it works</Link></div>
+          <div><Link to="/shop">Discover</Link><Link to="/brands">Brands</Link><Link to="/quiz">Style quiz</Link></div>
+          <div><Link to="/wardrobe">Wardrobe</Link><Link to="/account">Account</Link><Link to="/about">How it works</Link></div>
         </div>
       </div>
       <div className="footer-bottom">
         <span className="status"><i className={online ? 'ok' : 'off'}></i>{online ? 'Connected' : 'Offline mode'}</span>
-        <span>FX {rates.live ? 'live' : 'cached'} · {Object.keys(rates.rates).length} currencies</span>
-        <span>{user?.guest === false ? 'Synced to your account' : 'Auto-saved as guest'}: {saveStatus.state === 'saving' ? 'saving…' : timeAgo(saveStatus.at)}</span>
+        <span>{user?.guest === false ? 'Synced to your account' : 'Auto-saved as guest'}{saveStatus.state === 'saving' ? ', saving…' : ''}</span>
         <span>© 2026 Atelier</span>
       </div>
     </footer>
@@ -42,24 +39,28 @@ function Footer() {
 
 export default function Layout() {
   const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const l = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
+    window.__lenis = l; let raf;
+    const loop = t => { l.raf(t); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    return () => { cancelAnimationFrame(raf); l.destroy(); window.__lenis = null; };
+  }, []);
   const { toastState, openChat, chat } = useApp();
 
   useEffect(() => {
     if (hash) setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 60);
-    else window.scrollTo({ top: 0, behavior: 'instant' });
+    else { window.__lenis ? window.__lenis.scrollTo(0, { immediate: true }) : window.scrollTo({ top: 0, behavior: 'instant' }); }
   }, [pathname, hash]);
 
   return (
     <>
-      <Preloader />
-      <StreetBackdrop />
-      <CursorBlob />
+      {pathname === '/' && <><Fluid /><Cursor /></>}
       <ScrollBar />
-      <div className="grain" aria-hidden="true"></div>
-      <motion.div key={`wipe-${pathname}`} className="wipe" initial={{ scaleY: 1 }} animate={{ scaleY: 0 }} transition={{ duration: 0.75, delay: 0.1, ease: [0.76, 0, 0.24, 1] }} aria-hidden="true" />
       <Nav />
       <AnimatePresence mode="wait">
-        <motion.main key={pathname} className="page" initial={{ opacity: 0, y: 40, skewY: 1.5 }} animate={{ opacity: 1, y: 0, skewY: 0 }} exit={{ opacity: 0, y: -30 }}
+        <motion.main key={pathname} className="page" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}
           transition={{ duration: 0.5, ease: [0.2, 0.7, 0.2, 1] }}>
           <Outlet />
         </motion.main>

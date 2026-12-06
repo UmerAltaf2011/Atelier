@@ -7,6 +7,9 @@ import { AppProvider } from './store.jsx';
 import './styles.css';
 import './street.css';
 import './fire.css';
+import './atelier3d.css';
+import './film.css';
+import './nav.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

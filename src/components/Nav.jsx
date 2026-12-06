@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Globe, LocateFixed, MapPin, Menu, Radio, Search, Sparkles, User, X } from 'lucide-react';
+import { LocateFixed, Radio, Search } from 'lucide-react';
 import { useApp } from '../store.jsx';
 import { api } from '../lib/api.js';
 import { useDebounced } from '../lib/hooks.js';
@@ -60,76 +60,101 @@ function LocationPopover({ onClose }) {
   );
 }
 
+const EASE = [0.76, 0, 0.24, 1];
+
 export default function Nav() {
-  const { state, rates, setCurrencyOpen, openChat } = useApp();
+  const { state, rates, weather, setCurrencyOpen, openChat } = useApp();
   const { pathname } = useLocation();
-  const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [compact, setCompact] = useState(false);
   const [locOpen, setLocOpen] = useState(false);
   const wrap = useRef(null);
+  const loc = state.location;
+  const cur = rates.rates[state.currency] ? state.currency : 'USD';
 
+  // The bar reacts to scrolling: wordmark shrinks to a monogram, the rest slides away going down and returns going up.
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 24);
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY;
+      setCompact(y > 60);
+      if (Math.abs(y - last) > 6) { setHidden(y > 140 && y > last); last = y; }
+    };
     on();
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
   useEffect(() => { setMenu(false); setLocOpen(false); }, [pathname]);
   useEffect(() => {
+    const el = document.documentElement;
+    if (menu) { el.style.overflow = 'hidden'; window.__lenis?.stop(); } else { el.style.overflow = ''; window.__lenis?.start(); }
+    const key = e => { if (e.key === 'Escape') { setMenu(false); setLocOpen(false); } };
+    window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('keydown', key); el.style.overflow = ''; window.__lenis?.start(); };
+  }, [menu]);
+  useEffect(() => {
     if (!locOpen) return undefined;
     const close = e => { if (wrap.current && !wrap.current.contains(e.target)) setLocOpen(false); };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [locOpen]);
+  const shut = useCallback(() => { setMenu(false); setLocOpen(false); }, []);
+  const off = hidden && !menu;
+  const slide = { y: off ? -70 : 0, opacity: off ? 0 : 1 };
 
-  const loc = state.location;
   return (
-    <header className={`nav${scrolled ? ' scrolled' : ''}${pathname === '/' && !scrolled ? ' on-dark' : ''}`}>
-      <Link to="/" className="logo">ATELIER<span>.</span></Link>
-
-      <nav className="nav-links" aria-label="Main">
-        {LINKS.map(([to, label]) => (
-          <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'active' : '')}>
-            {label}
-            {to === '/wardrobe' && state.saved.length > 0 && <span className="badge">{state.saved.length}</span>}
-          </NavLink>
-        ))}
-      </nav>
-
-      <div className="nav-tools">
-        <div className="loc-wrap" ref={wrap}>
-          <button className="pill" onClick={() => setLocOpen(o => !o)} aria-expanded={locOpen} aria-label="Change location">
-            <MapPin size={15} />
-            <span className="pill-text">{loc ? loc.city : 'Locating…'}</span>
-            {state.prefs.liveLocation && <i className="live-dot"></i>}
+    <>
+      <header className={`bar${menu ? " menu-open" : ""}`}>
+        <motion.div className="bar-l" animate={{ opacity: off ? 0 : 1, y: off ? -70 : 0 }} transition={{ duration: 0.5, ease: EASE }}>
+          <Link to="/" className={`bar-logo${compact && !menu ? ' compact' : ''}`} onClick={shut} aria-label="Atelier home">
+            <span>A</span><span className="rest">TELIER</span><span className="dot">.</span>
+          </Link>
+        </motion.div>
+        <motion.button className="bar-status" onClick={() => setMenu(true)} animate={slide} transition={{ duration: 0.5, ease: EASE }} aria-label="Open menu">
+          <i className="live-dot" />{loc ? loc.city : 'Locating'}{weather ? ` · ${weather.tempC}°C` : ''} · {cur}
+        </motion.button>
+        <div className="bar-r">
+          <motion.button className="bar-link" onClick={() => { shut(); openChat(); }} animate={slide} transition={{ duration: 0.5, ease: EASE }}>Stylist</motion.button>
+          <button className={`bar-menu${menu ? ' open' : ''}`} onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-label={menu ? 'Close menu' : 'Open menu'}>
+            <span className="bm-label"><b>Menu</b><b>Close</b></span>
+            <span className="bm-ico"><i /><i /></span>
           </button>
-          <AnimatePresence>{locOpen && <LocationPopover onClose={() => setLocOpen(false)} />}</AnimatePresence>
         </div>
-        <button className="pill" onClick={() => setCurrencyOpen(true)} aria-label="Change currency">
-          <Globe size={15} />
-          <span className="pill-text">{rates.rates[state.currency] ? state.currency : 'USD'}</span>
-        </button>
-        <button className="pill pill-accent" onClick={() => openChat()} aria-label="Open AI stylist">
-          <Sparkles size={15} /> <span className="pill-text">Stylist</span>
-        </button>
-        <Link to="/account" className="pill icon-only" aria-label="Account"><User size={16} /></Link>
-        <button className="pill icon-only menu-btn" onClick={() => setMenu(m => !m)} aria-label="Menu">
-          {menu ? <X size={18} /> : <Menu size={18} />}
-        </button>
-      </div>
+      </header>
 
       <AnimatePresence>
         {menu && (
-          <motion.div className="mobile-menu" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-            {LINKS.map(([to, label], i) => (
-              <motion.div key={to} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
-                <NavLink to={to}>{label}</NavLink>
-              </motion.div>
-            ))}
-            <Link to="/account">Account</Link>
+          <motion.div className="menu-ov" initial={{ clipPath: 'inset(0 0 100% 0)' }} animate={{ clipPath: 'inset(0 0 0% 0)' }} exit={{ clipPath: 'inset(0 0 100% 0)' }} transition={{ duration: 0.75, ease: EASE }}>
+            <nav className="mi-list" aria-label="Main">
+              {LINKS.map(([to, label], i) => (
+                <NavLink key={to} to={to} onClick={shut} className={({ isActive }) => `mi${isActive ? ' active' : ''}`}>
+                  <span className="mi-n">0{i + 1}</span>
+                  <span className="mi-mask"><motion.span className="mi-t" initial={{ y: '110%' }} animate={{ y: 0 }} exit={{ y: '110%' }} transition={{ duration: 0.8, delay: 0.25 + i * 0.07, ease: [0.2, 0.7, 0.2, 1] }}>
+                    {label}{to === '/wardrobe' && state.saved.length > 0 && <sup>{state.saved.length}</sup>}
+                  </motion.span></span>
+                </NavLink>
+              ))}
+            </nav>
+            <motion.aside className="menu-side" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ delay: 0.5, duration: 0.6 }}>
+              <div className="ms-live">
+                <span>Right now</span>
+                <b>{loc ? `${flag(loc.countryCode)} ${loc.city}` : 'Locating…'}</b>
+                <em>{weather ? `${weather.tempC}°C, ${weather.summary}` : 'Checking the weather'}{rates.rates[cur] ? ` · 1 USD = ${rates.rates[cur] >= 100 ? Math.round(rates.rates[cur]).toLocaleString() : Number(rates.rates[cur]).toFixed(2)} ${cur}` : ''}</em>
+              </div>
+              <div className="ms-actions">
+                <button className="ms-btn solid" onClick={() => { shut(); openChat(); }}>Ask the stylist</button>
+                <Link to="/account" className="ms-btn" onClick={shut}>Account</Link>
+                <button className="ms-btn" onClick={() => { shut(); setCurrencyOpen(true); }}>Currency: {cur}</button>
+                <div className="loc-wrap" ref={wrap}>
+                  <button className="ms-btn" onClick={() => setLocOpen(o => !o)} aria-expanded={locOpen}>Change location{state.prefs.liveLocation ? ' · live' : ''}</button>
+                  <AnimatePresence>{locOpen && <LocationPopover onClose={() => setLocOpen(false)} />}</AnimatePresence>
+                </div>
+              </div>
+            </motion.aside>
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </>
   );
 }
