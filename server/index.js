@@ -27,7 +27,7 @@ const authUser = req => {
 const need = req => authUser(req) || (() => { throw fail(401, 'Not signed in'); })();
 const publicUser = u => ({
   id: u.id, email: u.email, name: u.name, guest: !u.email, verified: !!u.verified,
-  createdAt: u.createdAt, savedAt: u.savedAt, state: u.state,
+  emailDelivery: mailConfigured(), createdAt: u.createdAt, savedAt: u.savedAt, state: u.state,
 });
 // In development without mail configured, hand the code back so the flow is testable. Never in production.
 const devCode = (code) => (!mailConfigured() && process.env.NODE_ENV !== 'production' ? { devCode: code } : {});
@@ -37,7 +37,7 @@ const ipOf = req => clientIp(req) || 'x';
 const validEmail = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e || '');
 
 const routes = {
-  'GET /api/health': async () => ({ ok: true, users: db.userCount(), ai: aiProvider(), photos: !!env('PEXELS_API_KEY'), mail: mailMode() }),
+  'GET /api/health': async () => ({ ok: true, ai: aiProvider(), photos: !!env('PEXELS_API_KEY'), mail: mailMode(), storage: db.storageMode() }),
 
   'GET /api/stats': async () => {
     const [{ items, live }, rates] = await Promise.all([getAllProducts(), getRates()]);
@@ -264,7 +264,18 @@ function serveStatic(req, res, pathname) {
 }
 
 export const server = http.createServer(async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const origin = req.headers.origin;
+  const allowedOrigins = new Set([
+    env('SITE_URL'),
+    env('VERCEL_URL') ? `https://${env('VERCEL_URL')}` : '',
+    env('VERCEL_PROJECT_PRODUCTION_URL') ? `https://${env('VERCEL_PROJECT_PRODUCTION_URL')}` : '',
+    env('VERCEL_BRANCH_URL') ? `https://${env('VERCEL_BRANCH_URL')}` : '',
+    ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:5173', 'http://127.0.0.1:5173'] : []),
+    ...env('ALLOWED_ORIGINS').split(',').map(value => value.trim()),
+  ].filter(Boolean));
+  if (origin && !allowedOrigins.has(origin)) return send(res, 403, { error: 'Origin not allowed' });
+  if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
@@ -274,9 +285,17 @@ export const server = http.createServer(async (req, res) => {
 
   const handler = routes[`${req.method} ${url.pathname}`];
   if (!handler) return send(res, 404, { error: 'Not found' });
+  const needsStorage = /^\/api\/(?:auth\/|me(?:\/|$)|quiz\/|chat(?:\/|$))/.test(url.pathname);
   try {
-    send(res, 200, await handler(req, url));
+    if (needsStorage && !db.persistentStorageAvailable()) throw fail(503, 'Connect Neon Postgres in Vercel before using saved accounts.');
+    if (needsStorage) await db.loadRemote();
+    const result = await handler(req, url);
+    if (needsStorage) await db.flushRemote();
+    send(res, 200, result);
   } catch (err) {
+    if (needsStorage) {
+      try { await db.flushRemote(); } catch (saveError) { console.error('[db] write failed:', saveError.message); }
+    }
     const status = err.status || 500;
     if (status >= 500) console.error(`[${req.method} ${url.pathname}]`, err);
     send(res, status, { error: status >= 500 ? 'Something went wrong on our side' : err.message });

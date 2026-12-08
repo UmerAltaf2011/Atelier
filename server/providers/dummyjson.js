@@ -22,7 +22,8 @@ function normalize(p, category, gender) {
   const images = (p.images || []).filter(Boolean);
   return {
     id: `dj_${p.id}`,
-    source: 'DummyJSON',
+    source: 'DummyJSON demo feed',
+    demo: true,
     name: p.title,
     brand: p.brand || '',
     category: refineCategory(p.title, category),

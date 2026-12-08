@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/shop", "destination": "/index.html" },
+    { "source": "/brands", "destination": "/index.html" },
+    { "source": "/wardrobe", "destination": "/index.html" },
+    { "source": "/quiz", "destination": "/index.html" },
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/account", "destination": "/index.html" }
+  ],
+  "functions": {
+    "api/[...path].js": {
+      "maxDuration": 30
+    }
+  }
+}

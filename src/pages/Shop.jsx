@@ -86,10 +86,10 @@ export default function Shop() {
 
   return (
     <>
-      <PageHero variant="drop" kicker="Live catalogue" lines={[['THE', ''], ['DROP.', 'tag']]}
+      <PageHero variant="drop" kicker="Catalogue" lines={[['THE', ''], ['DROP.', 'tag']]}
         sub={<p className="lead">
-            {meta.total.toLocaleString()} pieces from live feeds and our curated Pakistan + world catalogue, priced in {state.currency}.
-            {!meta.live && ' (Offline sample shown: the live feeds are unreachable right now.)'}
+            {meta.total.toLocaleString()} sample and style-reference pieces across Pakistani and global brands. Prices are illustrative, shown in {state.currency}.
+            {!meta.live && ' (Offline catalogue shown: the sample feeds are unreachable right now.)'}
           </p>} />
 
       <div className="filters">

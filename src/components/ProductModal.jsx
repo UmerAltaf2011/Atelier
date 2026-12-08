@@ -46,7 +46,7 @@ export default function ProductModal() {
             <div className="modal-body">
               <div className="eyebrow">{product.brand} · {product.tier}</div>
               <h2 className="modal-title">{product.name}</h2>
-              <div className="modal-price">{fmt(product.priceUsd)} <small>${product.priceUsd.toFixed(2)} USD</small></div>
+              <div className="modal-price">{product.demo ? '≈ ' : ''}{fmt(product.priceUsd)} <small>{product.demo ? 'sample price' : `$${product.priceUsd.toFixed(2)} USD`}</small></div>
               <div className="modal-meta">
                 <span>{matchScore(product, state.dna)}% match to your style DNA</span>
                 <span>★ {Number(product.rating).toFixed(1)}</span>
@@ -64,8 +64,8 @@ export default function ProductModal() {
                   {product.brandDomain ? 'Brand site' : 'Find it online'} <ArrowUpRight size={16} />
                 </a>
               </div>
-              {product.illustrative && <p className="modal-note"><span className="tag-demo">Approximate price</span> This piece is from our curated catalogue. The name is typical of the brand's range, but the price and availability are estimates. Check the brand's site for the real listing.</p>}
-              <p className="modal-note">Source: {product.source || 'live catalogue'}. Atelier links out to the brand; we never take a commission.</p>
+              {product.demo && <p className="modal-note"><span className="tag-demo">Sample listing</span> This is demonstration catalogue data. The product, price, and availability may not match a retailer's current listing. Check the brand's site for current details.</p>}
+              <p className="modal-note">Source: {product.source || 'catalogue'}. Atelier links out to the brand; we never take a commission.</p>
             </div>
           </motion.div>
         </motion.div>

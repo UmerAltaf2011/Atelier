@@ -11,7 +11,8 @@ import { ARCHETYPES } from '../data/archetypes.js';
 // partnerships. Write one `fetchX()` that returns items in the shape below and
 // add it to PROVIDERS; the rest of the app picks it up automatically.
 //   { id, source, name, brand, category, gender, priceUsd, rating, image, images, description, tags }
-const PROVIDERS = [fetchDummyJson, fetchFakeStore, fetchCurated];
+const LIVE_ENDPOINTS = [fetchDummyJson, fetchFakeStore];
+const PROVIDERS = [...LIVE_ENDPOINTS, fetchCurated];
 
 // Used only when every live provider is unreachable (no images: the UI draws art).
 const SEED = [
@@ -45,12 +46,16 @@ export const getAllProducts = () =>
   memo('catalogue', 30 * 60_000, async () => {
     const results = await Promise.allSettled(PROVIDERS.map(fn => fn()));
     const merged = new Map();
-    for (const r of results) {
-      if (r.status === 'fulfilled') for (const item of r.value) merged.set(item.id, enrich(item));
+    let feedsReachable = false;
+    for (const [index, r] of results.entries()) {
+      if (r.status === 'fulfilled') {
+        if (index < LIVE_ENDPOINTS.length && r.value.length) feedsReachable = true;
+        for (const item of r.value) merged.set(item.id, enrich(item));
+      }
       else console.warn('[catalogue] provider failed:', r.reason?.message);
     }
     if (!merged.size) return { items: SEED.map(enrich), live: false };
-    return { items: [...merged.values()], live: true };
+    return { items: [...merged.values()], live: feedsReachable };
   });
 
 export async function brandDirectory() {

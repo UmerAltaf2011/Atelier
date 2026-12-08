@@ -1,13 +1,13 @@
 # Atelier — playful, full-stack edition
 
-React front end + a dependency-free Node backend.
+React front end + a Node backend, with local and Vercel deployment paths.
 
-- **Live catalogue** from real product APIs, with a global 125-brand directory (logos load live from each brand's own site)
+- **Catalogue** from public demo feeds and illustrative style references, with a 228-brand directory (brand favicons load live)
 - **Live FX** for ~160 currencies, auto-selected from your location
 - **Live location**: precise GPS, IP fallback, any-city search, optional live sync while travelling
 - **Live weather** (Open-Meteo) feeding the stylist and the wardrobe
 - **AI stylist chatbot** (Claude / OpenAI if you add a key, built-in stylist otherwise), history saved per user
-- **Auto-saving accounts**: every visitor gets an account automatically; wardrobe, Style DNA, looks, currency, location and chat are saved to the server a moment after every change. Register to use it on any device. Export / delete from the Account page.
+- **Auto-saving accounts**: visitors start with a guest account; connect Neon Postgres on Vercel for persistent wardrobes, Style DNA, looks, currency, location and chat across visits. Export / delete from the Account page.
 - **Animations**: cinematic scrolling photo columns, split-text headline, magnetic buttons, 3D-tilt cards, scroll-linked timeline, count-ups, marquees, page transitions, spring drawers. Respects "reduce motion".
 
 ## What's new in this version
@@ -31,7 +31,7 @@ npm run dev
 `npm run dev` starts the API (http://localhost:8787) and the site (http://localhost:5173, opens automatically).
 Needs Node 18+ and internet access (for the live data and fonts).
 
-### Production
+### Production locally
 
 ```powershell
 npm run build
@@ -44,21 +44,40 @@ npm start        # serves the site AND the API on http://localhost:8787
 |---|---|
 | `ANTHROPIC_API_KEY` | AI stylist answered by Claude (`ANTHROPIC_MODEL` to change the model) |
 | `OPENAI_API_KEY` | AI stylist answered by OpenAI instead |
-| `PEXELS_API_KEY` | Real editorial fashion photography in the hero (free at pexels.com/api) |
+| `PEXELS_API_KEY` | Editorial fashion photography in the hero (free at pexels.com/api) |
+| `DATABASE_URL` | Neon Postgres connection for persistent accounts on Vercel |
 | `JWT_SECRET` | Fixed signing secret (auto-generated and stored if empty) |
 | `RESEND_API_KEY` + `MAIL_FROM` | Real verification / reset emails through Resend |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Real emails through any SMTP server (Gmail App Password works) |
 
-Without keys everything still works: the stylist uses the built-in rules engine and the hero uses live catalogue photos.
+Without AI or photo keys, the built-in stylist and sample catalogue photos still work. A generative model needs a provider API key.
 
-## About "all brands in the world"
+## Catalogue and AI limits
 
-No free public API exposes every brand's catalogue. This project ships with two free product feeds
-(DummyJSON, FakeStore) so it works today, plus the brand directory. Their prices and brand names are
-**demo data**, not real retail prices. To get real, complete brand data, join a retail affiliate network
-(Awin, Rakuten, CJ, Impact, ShopStyle) or partner with retailers, then add **one function** to
-`server/providers/index.js` that returns items in the documented shape. Everything else (search, filters,
-brand counts, stylist, wardrobe) picks it up automatically.
+No free public API exposes every brand's current products, stock, and prices. DummyJSON and FakeStore are
+demonstration feeds; the Atelier catalogue also includes illustrative style references. Names, brands,
+prices, and availability are not verified retailer data. Current retailer listings require approved retailer
+or affiliate feeds and permission to use their product photos.
+
+The no-key stylist is a built-in rule-based assistant that recommends from the catalogue. A generative
+Claude or OpenAI model needs the matching API key. Pexels editorial photography also needs a free API key;
+without it, the site uses sample catalogue photos and brand favicons.
+
+## Deploy on Vercel
+
+The included `vercel.json` builds the React site and routes `/api/*` to the Node API:
+
+1. Put this project in a GitHub repository and import it into Vercel.
+2. Connect a Neon Postgres database to the Vercel project and make its connection string available as
+   `DATABASE_URL` (also accepts `POSTGRES_URL` or `NEON_DATABASE_URL`). The server creates its tables
+   automatically. Keep the database URL private.
+3. Set `SITE_URL` to the production site URL when using a custom domain. Vercel deployment URLs are
+   allowed automatically.
+4. Deploy and check `/api/health` to see which storage and stylist modes are active.
+
+Neon is required for accounts to persist across Vercel function instances. Without it, the temporary
+function filesystem is used and guest accounts, wardrobes, and chat history can disappear. Local
+development continues to use the JSON database in `server/storage`.
 
 ## Project map
 
@@ -67,11 +86,11 @@ server/
   index.js            all API routes + static hosting of the built site
   ai.js               stylist: Claude / OpenAI / built-in rules, product picking
   state.js            validates what the client may save
-  data/brands.js      the 125-brand global directory
+  data/brands.js      the global + Pakistani brand directory
   providers/index.js  catalogue aggregation, filtering, tiers  <- add real feeds here
   providers/dummyjson.js, fakestore.js, pexels.js
   providers/world.js  FX rates, geolocation, city search, weather
-  lib/db.js           JSON-file database (swap for Postgres/Mongo here)
+  lib/db.js           local JSON database + Vercel Neon Postgres adapter
   lib/auth.js         signed tokens + scrypt password hashing (no dependencies)
 src/
   store.jsx           global state, auto-save, location/currency/weather logic
@@ -86,12 +105,11 @@ src/
 `/api/editorial` · `/api/stats` · `/api/archetypes` · `POST /api/quiz/{next,finish}` · `POST /api/auth/{guest,register,login,verify,resend,forgot,reset}` · `GET/PUT/DELETE /api/me` ·
 `GET /api/me/export` · `POST /api/chat` · `GET/DELETE /api/chat/history`
 
-## Before putting it on the internet
+## Production checklist
 
-- Host the Node server (Render, Railway, Fly.io, a VPS). Static-only hosts (Netlify/Vercel static) cannot run the backend.
-- Serve over HTTPS, set a real `JWT_SECRET`, and restrict CORS in `server/index.js` to your domain.
-- The JSON database is fine for a prototype and small traffic; move to Postgres/Mongo for real scale.
-- Set NODE_ENV=production so one-time codes are never returned in API responses, and configure Resend or SMTP.
+- Connect Neon Postgres for persistent accounts on Vercel and set `DATABASE_URL` in Vercel's environment settings.
+- Serve over HTTPS, set `JWT_SECRET`, and set `SITE_URL` / `ALLOWED_ORIGINS` for custom domains.
+- Set `NODE_ENV=production` so one-time codes are never returned in API responses; configure Resend or SMTP for real verification and reset emails.
 - Respect the terms of any API you add; never scrape brand sites without permission.
 
 ## v4 changes

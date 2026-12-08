@@ -11,7 +11,8 @@ export async function fetchFakeStore() {
       const jewellery = /jewel/i.test(p.category);
       return {
         id: `fs_${p.id}`,
-        source: 'FakeStore',
+        source: 'FakeStore demo feed',
+        demo: true,
         name: p.title,
         brand: '',
         category: jewellery ? 'Jewellery' : refineCategory(p.title, 'Tops'),

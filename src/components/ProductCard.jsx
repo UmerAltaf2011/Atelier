@@ -35,7 +35,7 @@ export default function ProductCard({ item, index = 0 }) {
           <Img className="p-img" src={item.image} name={item.name} />
           {hover && <Img className="p-img p-img-alt" src={hover} name={item.name} />}
           <span className="p-badge">{matchScore(item, state.dna)}% match</span>
-          {item.illustrative ? <span className="p-live"><i></i> Curated</span> : <span className="p-live"><i></i> Live</span>}
+          <span className="p-live"><i></i>{item.illustrative ? ' Style reference' : item.demo ? ' Demo feed' : ' Feed'}</span>
         </div>
         <motion.button
           className={`p-heart${saved ? ' on' : ''}`}
@@ -50,7 +50,7 @@ export default function ProductCard({ item, index = 0 }) {
         <div className="p-info" onClick={() => openProduct(item)}>
           <div className="p-brand"><span>{item.brand}</span><span>{item.category}</span></div>
           <h3 className="p-name">{item.name}</h3>
-          <div className="p-price" title={item.illustrative ? 'Approximate price, check the brand for the real one' : `$${item.priceUsd.toFixed(2)} USD`}>{item.illustrative ? '≈ ' : ''}{fmt(item.priceUsd)}</div>
+          <div className="p-price" title={item.demo ? 'Sample price, check the retailer for current pricing' : `$${item.priceUsd.toFixed(2)} USD`}>{item.demo ? '≈ ' : ''}{fmt(item.priceUsd)}</div>
         </div>
       </div>
     </motion.article>

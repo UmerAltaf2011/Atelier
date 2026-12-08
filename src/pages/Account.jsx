@@ -34,7 +34,9 @@ export default function Account() {
       if (mode === 'register') {
         const r = await register(form.email, form.password, form.name);
         noteMail(r);
-        setInfo(r.mail?.sent ? `We emailed a 6-digit code to ${form.email}.` : '');
+        setInfo(r.mail?.sent ? `We emailed a 6-digit code to ${form.email}.`
+          : r.devCode ? 'Email is not connected; use the development code below.'
+            : 'Account created. Email delivery is not configured, so verification and password reset emails are unavailable. You can still sign in with this email and password.');
       } else if (mode === 'login') {
         await login(form.email, form.password);
       } else if (mode === 'forgot') {
@@ -42,7 +44,9 @@ export default function Account() {
         noteMail(r);
         setResetStage('code');
         setMode('reset');
-        setInfo('If that email has an account, a reset code is on its way.');
+        setInfo(r.mail?.mode === 'dev' && !r.devCode
+          ? 'Email delivery is not configured, so password reset is unavailable.'
+          : 'If that email has an account, a reset code is on its way.');
         return;
       } else if (mode === 'reset') {
         await resetPassword(form.email, code, newPw);
@@ -91,7 +95,7 @@ export default function Account() {
 
       <section className="section tight two-col top">
         <Reveal className="panel">
-          {!guest && !user.verified && (
+          {!guest && !user.verified && (user.emailDelivery || devCode) && (
             <form className="verify-box" onSubmit={verify}>
               <b>Verify your email</b>
               <span className="small muted">Enter the 6-digit code we sent to {user.email}.</span>
@@ -104,6 +108,9 @@ export default function Account() {
                 <button type="button" className="link-btn small" onClick={resend}>Send a new code</button>
               </div>
             </form>
+          )}
+          {!guest && !user.verified && !user.emailDelivery && !devCode && (
+            <div className="verify-box"><b>Email delivery is not connected</b><span className="small muted">Your account can still sign in on another device with this email and password. Email verification and password reset need an email provider.</span></div>
           )}
           {!guest && user.verified && <div className="verify-box ok"><b>Email verified ✓</b><span className="small muted">{user.email}</span></div>}
           <h3>Your saved data</h3>

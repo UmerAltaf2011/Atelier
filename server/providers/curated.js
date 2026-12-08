@@ -15,6 +15,7 @@ export async function fetchCurated() {
     return {
       id: `cur_${i + 1}`,
       source: 'Atelier curated (illustrative)',
+      demo: true,
       name: p.name, brand: p.brand, category: p.category, gender: p.gender,
       priceUsd: p.priceUsd, rating: Number(rate(p.brand + p.name).toFixed(1)),
       image: null, images: [], illustrative: true,
